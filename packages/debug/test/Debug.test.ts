@@ -5,7 +5,7 @@ import {
     LogLevelFilter,
     type DebugBackend,
     type SourceLocation,
-} from '../src/index';
+} from '../src/index.js';
 
 function fakeBackend() {
     const messages: { level: LogLevel; message: string; location?: string }[] = [];

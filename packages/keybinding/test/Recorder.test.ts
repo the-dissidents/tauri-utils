@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { KeySequenceRecorder } from '../src/index';
+import { KeySequenceRecorder } from '../src/index.js';
 
 function key(code: string, mods: string[] = [], keyName = code) {
     return {

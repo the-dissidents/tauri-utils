@@ -1,8 +1,8 @@
-export * from './KeyBinding';
-export * from './KeyCodeMap';
-export * from './Manager';
-export * from './Recorder';
-export * from './Schema';
-export * from './Storage';
-export * from './Platform';
-export { HashMap } from './HashMap';
+export * from './KeyBinding.js';
+export * from './KeyCodeMap.js';
+export * from './Manager.js';
+export * from './Recorder.js';
+export * from './Schema.js';
+export * from './Storage.js';
+export * from './Platform.js';
+export { HashMap } from './HashMap.js';

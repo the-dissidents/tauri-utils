@@ -1,0 +1,21 @@
+{
+  "name": "@the_dissidents/local-deps",
+  "version": "0.1.0",
+  "description": "Toggle local packages in a pnpm project",
+  "author": "the_dissidents",
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "bin": {
+    "local-deps": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24"
+  }
+}

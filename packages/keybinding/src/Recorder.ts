@@ -1,7 +1,7 @@
 import {
     KeyBinding,
     parseKeyboardEvent,
-} from './KeyBinding';
+} from './KeyBinding.js';
 
 export type KeySequenceRecordingResult =
     | { type: 'pending'; sequence: KeyBinding[] }

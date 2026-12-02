@@ -1,7 +1,7 @@
 import { Debug } from '@the_dissidents/tauri-debug';
-import { HashMap } from './HashMap';
-import { KeyCodeMap, type KeyCode } from './KeyCodeMap';
-import { primaryModifier } from './Platform';
+import { HashMap } from './HashMap.js';
+import { KeyCodeMap, type KeyCode } from './KeyCodeMap.js';
+import { primaryModifier } from './Platform.js';
 
 export const ModifierKeys = [
     'CapsLock',

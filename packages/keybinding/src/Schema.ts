@@ -1,6 +1,6 @@
 import * as z from 'zod/v4-mini';
-import { keyCodeArray, ModifierKeys } from './KeyBinding';
-import type { KeyCode } from './KeyCodeMap';
+import { keyCodeArray, ModifierKeys } from './KeyBinding.js';
+import type { KeyCode } from './KeyCodeMap.js';
 
 /**
  * The context list is supplied by the host application, so the package never

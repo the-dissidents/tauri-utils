@@ -8,13 +8,13 @@ import {
     type KeymapSerialization,
     type KeyTreeNode,
     type ModifierKey,
-} from './KeyBinding';
-import { isMacOS } from './Platform';
-import { keymapSchema } from './Schema';
+} from './KeyBinding.js';
+import { isMacOS } from './Platform.js';
+import { keymapSchema } from './Schema.js';
 import {
     tauriKeybindingStorage,
     type KeybindingStorage,
-} from './Storage';
+} from './Storage.js';
 
 /** The minimal surface the keybinding engine needs from a command. */
 export interface BindableCommand<Context extends string> {

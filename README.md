@@ -1,12 +1,13 @@
 # tauri-utils
 
-Draft extraction of two utilities that are useful across Tauri + TypeScript
+Draft extraction of utilities that are useful across Tauri + TypeScript
 projects:
 
 | Package | Purpose |
 |---|---|
 | `@the_dissidents/tauri-debug` | assertions (`assert` / `early` / `never`), console logging, Tauri log-plugin bridge, source-location Vite transforms |
 | `@the_dissidents/tauri-keybinding` | context-aware keybindings, chord matching, conflict detection, persisted keymaps, command contract |
+| `@the_dissidents/local-deps` | small CLI that toggles local package links in a consuming pnpm project |
 
 This repository is intentionally **standalone** and not part of `subtle`.
 `subtle` should consume the packages and keep thin shims at its existing
@@ -32,6 +33,7 @@ pnpm install
 pnpm check
 pnpm test
 pnpm build
+pnpm dev      # tsc --watch for the library packages
 ```
 
 Each package compiles with `tsc` to `dist/`.
@@ -172,6 +174,33 @@ export const KeybindingManager =
 
 That keeps the existing ~100 import sites unchanged while the implementation
 and tests live here.
+
+## `local-deps`
+
+A minimal opt-in helper for consuming projects. The project provides
+`local-deps.config.json`:
+
+```json
+{
+  "packages": {
+    "@the_dissidents/tauri-debug": "../tauri-utils/packages/debug",
+    "@the_dissidents/tauri-keybinding": "../tauri-utils/packages/keybinding"
+  }
+}
+```
+
+Then:
+
+```sh
+pnpm local-deps on    # pnpm link the listed package directories
+pnpm local-deps off   # remove the links and restore from the lockfile
+```
+
+`on` snapshots `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml` and
+restores them after `pnpm link`, because pnpm 12 otherwise writes `link:`
+entries into them. Normal installs in projects that do not run this command
+are unaffected. The local repositories still need their own `pnpm install` and
+build/watch process; this helper only toggles the links.
 
 ## Known TODOs
 

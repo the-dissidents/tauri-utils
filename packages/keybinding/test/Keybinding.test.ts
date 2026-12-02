@@ -6,7 +6,7 @@ import {
     type BindableCommand,
     type KeyBinding,
     type KeybindingStorage,
-} from '../src/index';
+} from '../src/index.js';
 
 type Context = 'Table' | 'Timeline' | 'Other';
 const contexts: Context[] = ['Table', 'Timeline', 'Other'];
