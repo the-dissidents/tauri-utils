@@ -65,10 +65,15 @@ export async function injectDebugInfo(
                 if (method === 'assert') {
                     // `assert(cond)` or `assert(cond, message)`; anything else is left alone.
                     if (node.arguments.length < 1 || node.arguments.length > 2) return;
-                    node.arguments.push(t.objectExpression([
+                    const location = t.objectExpression([
                         t.objectProperty(t.identifier('file'), t.stringLiteral(filename)),
                         t.objectProperty(t.identifier('line'), t.numericLiteral(node.loc.start.line)),
-                    ]));
+                    ]);
+                    if (node.arguments.length === 1) {
+                        node.arguments.push(t.identifier('undefined'), location);
+                    } else {
+                        node.arguments.push(location);
+                    }
                 }
 
                 if (method === 'early') {
@@ -136,9 +141,10 @@ export function injectDebugInfoSvelte(
 
                 if (method === 'assert') {
                     if (node.arguments.length < 1 || node.arguments.length > 2) return;
+                    const location = `{ file: ${JSON.stringify(filename)}, line: ${node.loc.start.line} }`;
                     ms.appendRight(
                         pos - 1,
-                        `, { file: ${JSON.stringify(filename)}, line: ${node.loc.start.line} }`,
+                        node.arguments.length === 1 ? `, undefined, ${location}` : `, ${location}`,
                     );
                 }
 

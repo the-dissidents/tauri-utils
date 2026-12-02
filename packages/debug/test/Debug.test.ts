@@ -6,6 +6,7 @@ import {
     type DebugBackend,
     type SourceLocation,
 } from '../src/index.js';
+import { injectDebugInfo } from '../src/VitePlugins.js';
 
 function fakeBackend() {
     const messages: { level: LogLevel; message: string; location?: string }[] = [];
@@ -68,5 +69,13 @@ describe('debug', () => {
         const debug = createDebug({ backend, filterLevel: LogLevelFilter.Off });
 
         expect(() => debug.never()).toThrow(/Unreachable code reached/);
+    });
+
+    it('injects location after an optional assert message', async () => {
+        const withoutMessage = await injectDebugInfo('Debug.assert(x);', 'x.ts');
+        expect(withoutMessage).toMatch(/Debug\.assert\(x, undefined, \{/);
+
+        const withMessage = await injectDebugInfo('Debug.assert(x, "msg");', 'x.ts');
+        expect(withMessage).toMatch(/Debug\.assert\(x, "msg", \{/);
     });
 });

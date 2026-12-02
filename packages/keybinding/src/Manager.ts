@@ -21,8 +21,6 @@ export interface BindableCommand<Context extends string> {
     readonly name: string;
     bindings: CommandBinding<Context>[];
     readonly isApplicable: boolean;
-    start(key: KeyBinding | null): boolean | Promise<boolean>;
-    end(): void | Promise<void>;
 }
 
 export interface KeybindingOptions<
