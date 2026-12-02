@@ -59,7 +59,7 @@ their own `dist`.
 ### Vite setup
 
 ```ts
-import { debugInfoSvelte, debugInfoTS } from '@the_dissidents/tauri-debug/vite';
+import { debugInfoSvelte, debugInfoTS } from '@the_dissidents/tauri-debug/vite-plugins';
 
 export default defineConfig({
   plugins: [debugInfoSvelte(), debugInfoTS(), svelte()],

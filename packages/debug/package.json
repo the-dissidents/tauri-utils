@@ -15,9 +15,9 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./vite": {
-      "types": "./dist/Vite.d.ts",
-      "default": "./dist/Vite.js"
+    "./vite-plugins": {
+      "types": "./dist/VitePlugins.d.ts",
+      "default": "./dist/VitePlugins.js"
     }
   },
   "scripts": {
