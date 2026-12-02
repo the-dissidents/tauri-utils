@@ -1,0 +1,39 @@
+{
+  "name": "@the_dissidents/tauri-keybinding",
+  "version": "0.1.0",
+  "description": "Context-aware keybindings and command contracts for Tauri apps",
+  "author": "the_dissidents",
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@tauri-apps/api": "^2.0.0",
+    "@tauri-apps/plugin-fs": "^2.0.0",
+    "@tauri-apps/plugin-os": "^2.0.0",
+    "@the_dissidents/tauri-debug": "^0.1.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/api": "^2.11.0",
+    "@tauri-apps/plugin-fs": "^2.5.0",
+    "@tauri-apps/plugin-os": "^2.3.0",
+    "@the_dissidents/tauri-debug": "workspace:*",
+    "vitest": "^4.1.10",
+    "zod": "^4.4.3"
+  }
+}
