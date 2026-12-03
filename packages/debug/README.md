@@ -9,8 +9,17 @@ webviews.
 pnpm add @the_dissidents/tauri-debug
 ```
 
-Peer dependencies: `@tauri-apps/api`, `@tauri-apps/plugin-log`, and optionally
-`vite` / `svelte` when using the build transforms.
+Peer dependencies: `@tauri-apps/api` and `@tauri-apps/plugin-log`.
+
+When using the build transforms, also install the build-time peers:
+
+```sh
+# for debugInfoTS / injectDebugInfo
+pnpm add -D @babel/core @babel/helper-plugin-utils @babel/types
+
+# additionally, for debugInfoSvelte / injectDebugInfoSvelte
+pnpm add -D magic-string svelte zimmerframe
+```
 
 ## Usage
 
@@ -37,15 +46,17 @@ for isolated instances and tests.
 transform. Add the plugins before `vite-plugin-svelte`:
 
 ```ts
-import { debugInfoSvelte, debugInfoTS } from '@the_dissidents/tauri-debug/vite-plugins';
+import { debugInfoTS } from '@the_dissidents/tauri-debug/vite-plugins';
+import { debugInfoSvelte } from '@the_dissidents/tauri-debug/vite-plugins/svelte';
 
 export default defineConfig({
   plugins: [debugInfoSvelte(), debugInfoTS(), svelte()],
 });
 ```
 
-`injectDebugInfo()` is the framework-agnostic transform for packages that need
-to bake locations into their own compiled output.
+`injectDebugInfo()` (from `vite-plugins`) and `injectDebugInfoSvelte()`
+(from `vite-plugins/svelte`) are the framework-agnostic transforms for packages
+that need to bake locations into their own compiled output.
 
 ## Low-level pieces
 

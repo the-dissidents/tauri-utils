@@ -1,6 +1,6 @@
 {
   "name": "@the_dissidents/tauri-debug",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Debug assertions and logging for Tauri webviews",
   "author": "the_dissidents",
   "license": "GPL-2.0-only",
@@ -18,6 +18,10 @@
     "./vite-plugins": {
       "types": "./dist/VitePlugins.d.ts",
       "default": "./dist/VitePlugins.js"
+    },
+    "./vite-plugins/svelte": {
+      "types": "./dist/VitePluginsSvelte.d.ts",
+      "default": "./dist/VitePluginsSvelte.js"
     }
   },
   "scripts": {
@@ -27,34 +31,54 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "object-inspect": "^1.13.4"
+  },
+  "peerDependencies": {
     "@babel/core": "^8.0.1",
     "@babel/helper-plugin-utils": "^8.0.1",
     "@babel/types": "^8.0.4",
-    "magic-string": "^0.30.21",
-    "object-inspect": "^1.13.4",
-    "zimmerframe": "^1.1.4"
-  },
-  "peerDependencies": {
     "@tauri-apps/api": "^2.0.0",
     "@tauri-apps/plugin-log": "^2.0.0",
+    "magic-string": "^0.30.21",
     "svelte": "^5.0.0",
-    "vite": "^7.0.0 || ^8.0.0"
+    "vite": "^7.0.0 || ^8.0.0",
+    "zimmerframe": "^1.1.4"
   },
   "peerDependenciesMeta": {
+    "@babel/core": {
+      "optional": true
+    },
+    "@babel/helper-plugin-utils": {
+      "optional": true
+    },
+    "@babel/types": {
+      "optional": true
+    },
+    "magic-string": {
+      "optional": true
+    },
     "svelte": {
       "optional": true
     },
     "vite": {
       "optional": true
+    },
+    "zimmerframe": {
+      "optional": true
     }
   },
   "devDependencies": {
+    "@babel/core": "^8.0.1",
+    "@babel/helper-plugin-utils": "^8.0.1",
+    "@babel/types": "^8.0.4",
     "@tauri-apps/api": "^2.11.0",
     "@tauri-apps/plugin-log": "^2.9.0",
     "@types/babel__core": "^7.20.5",
     "@types/object-inspect": "^1.13.0",
+    "magic-string": "^0.30.21",
     "svelte": "^5.56.5",
     "vite": "^8.1.4",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.10",
+    "zimmerframe": "^1.1.4"
   }
 }
