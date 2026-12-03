@@ -14,22 +14,30 @@
  *   }
  * }
  *
- * pnpm 12 writes link entries into package.json / pnpm-workspace.yaml when
- * linking. Those files are restored afterwards so the project keeps using its
- * normal registry-based configuration.
+ * `on` adds `file:` overrides to the project config for each package and runs
+ * `pnpm install`. `off` restores the overrides and lockfile snapshots taken by
+ * `on`, then runs `pnpm install` again.
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 
 const ROOT = process.cwd();
 const CONFIG_PATH = join(ROOT, 'local-deps.config.json');
-const GUARDED_FILES = ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'];
+const LOCKFILE_PATH = join(ROOT, 'pnpm-lock.yaml');
+const STATE_PATH = join(ROOT, 'node_modules', '.local-deps', 'state.json');
 const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
+
+type Overrides = Record<string, string>;
 
 type Config = {
     packages: Record<string, string>;
+};
+
+type State = {
+    overrides: Overrides | null;
+    lockfile: string | null;
 };
 
 function runPnpm(args: string[]) {
@@ -44,45 +52,117 @@ function runPnpm(args: string[]) {
     }
 }
 
+function pnpmOutput(args: string[]) {
+    const result = spawnSync(pnpm, args, {
+        cwd: ROOT,
+        encoding: 'utf8',
+        shell: process.platform === 'win32',
+    });
+    if (result.error) throw result.error;
+    if (result.status !== 0) {
+        throw new Error(`pnpm ${args.join(' ')} failed`);
+    }
+    return result.stdout.trim();
+}
+
 function config(): Config {
     if (!existsSync(CONFIG_PATH)) throw new Error(`missing ${CONFIG_PATH}`);
     return JSON.parse(readFileSync(CONFIG_PATH, 'utf8')) as Config;
 }
 
-function link() {
-    const files = GUARDED_FILES.map((file) => join(ROOT, file));
-    const snapshot = files.map((file) => existsSync(file) ? readFileSync(file) : undefined);
-
-    try {
-        const dirs = Object.values(config().packages).map((dir) => resolve(ROOT, dir));
-        runPnpm(['link', '-y', ...dirs]);
-    } finally {
-        files.forEach((file, i) => {
-            const content = snapshot[i];
-            if (content === undefined) rmSync(file, { force: true });
-            else writeFileSync(file, content);
-        });
-    }
+function readState(): State | undefined {
+    if (!existsSync(STATE_PATH)) return undefined;
+    return JSON.parse(readFileSync(STATE_PATH, 'utf8')) as State;
 }
 
-function unlink() {
-    for (const name of Object.keys(config().packages)) {
-        rmSync(join(ROOT, 'node_modules', name), {
-            recursive: true,
-            force: true,
-        });
+function writeState(state: State) {
+    mkdirSync(dirname(STATE_PATH), { recursive: true });
+    writeFileSync(STATE_PATH, `${JSON.stringify(state, undefined, 2)}\n`);
+}
+
+function readOverrides(): Overrides | null {
+    const output = pnpmOutput([
+        'config',
+        'get',
+        '--location',
+        'project',
+        'overrides',
+        '--json',
+    ]);
+    if (!output || output === 'null') return null;
+    return JSON.parse(output) as Overrides;
+}
+
+function writeOverrides(overrides: Overrides | null) {
+    if (overrides === null || Object.keys(overrides).length === 0) {
+        runPnpm(['config', 'delete', '--location', 'project', 'overrides', '-y']);
+        return;
     }
-    runPnpm(['install', '--frozen-lockfile']);
+    runPnpm([
+        'config',
+        'set',
+        '--location',
+        'project',
+        '--json',
+        'overrides',
+        JSON.stringify(overrides),
+        '-y',
+    ]);
+}
+
+function fileSpecifier(directory: string) {
+    const absolute = resolve(ROOT, directory);
+    if (!existsSync(absolute)) {
+        throw new Error(`local package directory not found: ${absolute}`);
+    }
+    const path = relative(ROOT, absolute).split(sep).join('/') || '.';
+    return `file:${path}`;
+}
+
+function on() {
+    const current = readOverrides();
+    const state = readState() ?? {
+        overrides: current,
+        lockfile: existsSync(LOCKFILE_PATH) ? readFileSync(LOCKFILE_PATH, 'utf8') : null,
+    };
+
+    const overrides = Object.fromEntries(
+        Object.entries(config().packages).map(([name, directory]) => [
+            name,
+            fileSpecifier(directory),
+        ]),
+    );
+
+    writeState(state);
+    writeOverrides({ ...current, ...overrides });
+    runPnpm(['install']);
+}
+
+function off() {
+    const state = readState();
+
+    if (state) {
+        writeOverrides(state.overrides);
+        if (state.lockfile === null) rmSync(LOCKFILE_PATH, { force: true });
+        else writeFileSync(LOCKFILE_PATH, state.lockfile);
+        rmSync(STATE_PATH, { force: true });
+    } else {
+        const current = readOverrides() ?? {};
+        for (const name of Object.keys(config().packages)) delete current[name];
+        writeOverrides(current);
+    }
+
+    runPnpm(['install']);
 }
 
 const command = process.argv[2];
 
 switch (command) {
     case 'on':
-        link();
+        on();
         break;
     case 'off':
-        unlink();
+        off();
         break;
     default:
         console.error('usage: local-deps <on|off>');

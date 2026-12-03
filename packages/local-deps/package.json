@@ -1,7 +1,7 @@
 {
   "name": "@the_dissidents/local-deps",
   "version": "0.1.0",
-  "description": "Toggle local packages in a pnpm project",
+  "description": "Toggle local package overrides in a pnpm project",
   "author": "the_dissidents",
   "license": "GPL-2.0-only",
   "type": "module",
