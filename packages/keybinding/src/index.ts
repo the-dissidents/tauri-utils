@@ -1,3 +1,4 @@
+export * from './Command.js';
 export * from './KeyBinding.js';
 export * from './KeyCodeMap.js';
 export * from './Manager.js';

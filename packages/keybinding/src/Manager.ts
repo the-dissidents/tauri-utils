@@ -1,4 +1,4 @@
-import { Debug, type DebugApi } from '@the_dissidents/tauri-debug';
+import { Debug } from '@the_dissidents/tauri-debug';
 import {
     CommandBinding,
     KeyBinding,
@@ -15,17 +15,11 @@ import {
     tauriKeybindingStorage,
     type KeybindingStorage,
 } from './Storage.js';
-
-/** The minimal surface the keybinding engine needs from a command. */
-export interface BindableCommand<Context extends string> {
-    readonly name: string;
-    bindings: CommandBinding<Context>[];
-    readonly isApplicable: boolean;
-}
+import { Command as CommandBase } from './Command.js';
 
 export interface KeybindingOptions<
     Context extends string,
-    Command extends BindableCommand<Context>,
+    Command extends CommandBase<Context>,
 > {
     /** All available contexts, used to validate the persisted config. */
     contexts: readonly Context[];
@@ -33,9 +27,6 @@ export interface KeybindingOptions<
     getContext(): Context;
     /** Return true while a modal or other input grab is active. */
     isDisabled?(): boolean;
-    getActiveCommands(): ReadonlyMap<Command, KeyBinding | null>;
-    startCommand(command: Command, key: KeyBinding): void | Promise<void>;
-    endCommand(command: Command): void | Promise<void>;
 
     onChordNotFound?(sequence: KeyBinding[]): void;
     onChordWaiting?(sequence: KeyBinding[]): void;
@@ -48,12 +39,11 @@ export interface KeybindingOptions<
 
     storage?: KeybindingStorage;
     fileName?: string;
-    log?: Pick<DebugApi, 'assert' | 'early' | 'never' | 'info' | 'debug'>;
 }
 
 export type AcceptKeyDownResult<
     Context extends string,
-    Command extends BindableCommand<Context>,
+    Command extends CommandBase<Context>,
 > = {
     type: 'notFound';
     sequence: KeyBinding[];
@@ -70,7 +60,7 @@ export type AcceptKeyDownResult<
 
 export type AcceptKeyUpResult<
     Context extends string,
-    Command extends BindableCommand<Context>,
+    Command extends CommandBase<Context>,
 > = {
     type: 'deactivate';
     commands: Command[];
@@ -78,12 +68,12 @@ export type AcceptKeyUpResult<
     type: 'notFound';
 };
 
-type KeyTreeNodeOf<Context extends string, Command extends BindableCommand<Context>> =
+type KeyTreeNodeOf<Context extends string, Command extends CommandBase<Context>> =
     KeyTreeNode<Context, Command>;
 
 export class KeybindingManager<
     Context extends string,
-    Command extends BindableCommand<Context>,
+    Command extends CommandBase<Context>,
 > {
     #options: KeybindingOptions<Context, Command>;
     #commands = new Map<string, Command>();
@@ -113,10 +103,6 @@ export class KeybindingManager<
         return this.#commands;
     }
 
-    get log(): Pick<DebugApi, 'assert' | 'early' | 'never' | 'info' | 'debug'> {
-        return this.#options.log ?? Debug;
-    }
-
     register(commands: Record<string, Command>) {
         for (const [name, command] of Object.entries(commands)) {
             this.#commands.set(name, command);
@@ -125,7 +111,7 @@ export class KeybindingManager<
     }
 
     async init() {
-        if (this.#initialized) return this.log.early();
+        if (this.#initialized) return Debug.early();
         this.#initialized = true;
         await this.read();
         this.update();
@@ -135,7 +121,7 @@ export class KeybindingManager<
     async read() {
         const text = await this.#storage().read();
         if (text === null) {
-            await this.log.info('no keybinding config found');
+            await Debug.info('no keybinding config found');
             return;
         }
 
@@ -143,13 +129,13 @@ export class KeybindingManager<
         try {
             object = JSON.parse(text);
         } catch (error) {
-            await this.log.info('invalid keybinding config:', error);
+            await Debug.info('invalid keybinding config:', error);
             return;
         }
 
         const result = keymapSchema(this.#options.contexts).safeParse(object);
         if (!result.success) {
-            await this.log.info('invalid keybinding config:', result.error);
+            await Debug.info('invalid keybinding config:', result.error);
             return;
         }
 
@@ -162,7 +148,7 @@ export class KeybindingManager<
                 entry.contexts ? new Set(entry.contexts) : undefined,
             ));
         }
-        await this.log.debug('read keybinding config');
+        await Debug.debug('read keybinding config');
     }
 
     async save() {
@@ -176,7 +162,7 @@ export class KeybindingManager<
         }
 
         await this.#storage().write(JSON.stringify(serializable, null, 2));
-        await this.log.info('saved keybinding');
+        await Debug.info('saved keybinding');
     }
 
     parseKey(event: KeyboardEvent): KeyBinding | null {
@@ -229,10 +215,10 @@ export class KeybindingManager<
         const code = fromDOM(event.code);
         const commands: Command[] = [];
 
-        for (const [command, key] of this.#options.getActiveCommands()) {
+        for (const [command, key] of CommandBase.activeCommands) {
             if (!key) continue;
             if (key.key === code || key.modifiers.has(event.key as ModifierKey)) {
-                commands.push(command);
+                commands.push(command as Command);
             }
         }
 
@@ -356,7 +342,7 @@ export class KeybindingManager<
             case 'activate':
                 event.preventDefault();
                 this.#hotkeyWasPressed = true;
-                await this.#options.startCommand(result.command, result.key);
+                await result.command.start(result.key);
                 break;
             case 'waitNext':
                 event.preventDefault();
@@ -364,7 +350,7 @@ export class KeybindingManager<
                 this.#options.onChordWaiting?.(result.currentSequence);
                 break;
             default:
-                this.log.never(result);
+                Debug.never(result);
         }
     }
 
@@ -374,13 +360,12 @@ export class KeybindingManager<
 
         switch (result.type) {
             case 'deactivate':
-                void Promise.all(result.commands.map((command) =>
-                    this.#options.endCommand(command)));
+                void Promise.all(result.commands.map((command) => command.end()));
                 break;
             case 'notFound':
                 break;
             default:
-                this.log.never(result);
+                Debug.never(result);
         }
     }
 

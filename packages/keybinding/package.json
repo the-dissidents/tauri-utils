@@ -1,7 +1,7 @@
 {
   "name": "@the_dissidents/tauri-keybinding",
-  "version": "0.1.0",
-  "description": "Context-aware keybindings and command contracts for Tauri apps",
+  "version": "0.1.1",
+  "description": "Context-aware keybindings and a command base class for Tauri apps",
   "author": "the_dissidents",
   "license": "GPL-2.0-only",
   "type": "module",
@@ -26,7 +26,7 @@
     "@tauri-apps/api": "^2.0.0",
     "@tauri-apps/plugin-fs": "^2.0.0",
     "@tauri-apps/plugin-os": "^2.0.0",
-    "@the_dissidents/tauri-debug": "^0.1.0",
+    "@the_dissidents/tauri-debug": "^0.1.1",
     "zod": "^4.0.0"
   },
   "devDependencies": {

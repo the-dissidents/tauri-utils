@@ -1,51 +1,44 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+    Command,
     CommandBinding,
     KeySequenceRecorder,
     KeybindingManager,
-    type BindableCommand,
     type KeyBinding,
     type KeybindingStorage,
 } from '../src/index.js';
 
+vi.mock('@the_dissidents/tauri-debug', () => ({
+    Debug: {
+        trace: vi.fn(),
+        debug: vi.fn(),
+        info: vi.fn(),
+        early: vi.fn(),
+        never(value?: never): never {
+            throw new Error(`unreachable: ${String(value)}`);
+        },
+        assert(condition: boolean, message?: string): asserts condition {
+            if (!condition) throw new Error(message ?? 'assertion failed');
+        },
+    },
+}));
+
 type Context = 'Table' | 'Timeline' | 'Other';
 const contexts: Context[] = ['Table', 'Timeline', 'Other'];
 
-class TestCommand implements BindableCommand<Context> {
-    started = 0;
-    ended = 0;
-
+class TestCommand extends Command<Context> {
     constructor(
-        public name: string,
-        public bindings: CommandBinding<Context>[],
-        public applicable = true,
-    ) {}
-
-    get isApplicable() {
-        return this.applicable;
-    }
-
-    start() {
-        this.started++;
-        return true;
-    }
-
-    end() {
-        this.ended++;
+        name: string,
+        bindings: CommandBinding<Context>[],
+        applicable = true,
+    ) {
+        super(bindings, {
+            name,
+            isApplicable: () => applicable,
+            call: () => {},
+        });
     }
 }
-
-const silentLog = {
-    assert(cond: boolean, message?: string): asserts cond {
-        if (!cond) throw new Error(message ?? 'assertion failed');
-    },
-    early() {},
-    never(value?: never): never {
-        throw new Error(`unreachable: ${String(value)}`);
-    },
-    async info() {},
-    async debug() {},
-};
 
 function makeManager(options: {
     context?: Context;
@@ -54,30 +47,19 @@ function makeManager(options: {
     chordTimeout?: number;
     onChordTimeout?(sequence: KeyBinding[]): void;
 } = {}) {
-    const active = new Map<TestCommand, KeyBinding | null>();
     const manager = new KeybindingManager<Context, TestCommand>({
         contexts,
         getContext: () => options.context ?? 'Table',
-        getActiveCommands: () => active,
-        startCommand: (command, key) => {
-            active.set(command, key);
-            void command.start();
-        },
-        endCommand: (command) => {
-            active.delete(command);
-            command.end();
-        },
         storage: options.storage ?? {
             async read() { return null; },
             async write() {},
         },
-        log: silentLog,
         chordTimeout: options.chordTimeout,
         onChordTimeout: options.onChordTimeout,
     });
 
     manager.register(options.commands ?? {});
-    return { manager, active };
+    return { manager };
 }
 
 function key(code: string, mods: string[] = [], keyName = code) {

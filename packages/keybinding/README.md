@@ -1,7 +1,7 @@
 # `@the_dissidents/tauri-keybinding`
 
 Context-aware keybindings for Tauri apps: chord matching, conflict detection,
-persisted keymaps, and a minimal command contract.
+persisted keymaps, and a command base class.
 
 ## Install
 
@@ -16,35 +16,31 @@ Peer dependencies: `@tauri-apps/api`, `@tauri-apps/plugin-fs`,
 
 ```ts
 import {
+  Command,
   CommandBinding,
   KeybindingManager,
-  type BindableCommand,
 } from '@the_dissidents/tauri-keybinding';
 
 type UIFocus = 'Table' | 'Timeline' | 'Other';
 
-export class Command implements BindableCommand<UIFocus> {
+export class AppCommand extends Command<UIFocus> {
   constructor(
-    public name: string,
-    public bindings: CommandBinding<UIFocus>[],
-  ) {}
-  get isApplicable() { return true; }
-  async start() { return true; }
-  async end() {}
+    name: string,
+    bindings: CommandBinding<UIFocus>[],
+  ) {
+    super(bindings, { name, call: async () => { /* ... */ } });
+  }
 }
 
 export const KeybindingManager =
-  new KeybindingManager<UIFocus, Command>({
+  new KeybindingManager<UIFocus, AppCommand>({
     contexts: ['Table', 'Timeline', 'Other'],
     getContext: () => /* the app's current focus */ 'Table',
-    getActiveCommands: () => activeCommands,
-    startCommand: (command, key) => command.start(),
-    endCommand: (command) => command.end(),
     onChordNotFound: (sequence) => console.info('not found', sequence),
     onChordWaiting: (sequence) => console.info('waiting for', sequence),
   });
 
-KeybindingManager.register({ play: new Command('play', [
+KeybindingManager.register({ play: new AppCommand('play', [
   CommandBinding.from<UIFocus>(['Space'], ['Table', 'Timeline']),
 ]) });
 await KeybindingManager.init();
@@ -91,10 +87,32 @@ remain bindable; the host dialog should provide explicit clear/done buttons.
 
 ## Commands
 
-`UICommand` is intentionally left in the host application for now: it also
-deals with Tauri native menus, localized names, and `overlayMenu`. The package
-only requires the `BindableCommand` contract, so a host command can implement
-it directly.
+`Command` is the base class for host commands. It owns the command lifecycle:
+bindings, applicability, activation tracking, and the `call`/`start`/`end` flow
+(including state passed to `onDeactivate`). The keybinding manager reads the
+active commands from the base class directly and calls `start`/`end` for you.
+
+```ts
+import { Command, CommandBinding } from '@the_dissidents/tauri-keybinding';
+
+const play = new Command<UIFocus, void>([
+  CommandBinding.from<UIFocus>(['Space'], ['Table', 'Timeline']),
+], {
+  name: 'Play',
+  isApplicable: () => true,
+  call: async () => { /* ... */ },
+});
+
+await play.call();
+```
+
+Return `null` from `call()` to cancel the command. Any other result (including
+falsy values such as `0` or `undefined`) becomes the state passed to
+`onDeactivate` when the command ends.
+
+`getDisplayAccel(context)` returns the accelerator of the first matching
+single-key binding. `wrap(name)` creates an option set that links back to an
+existing command so it can reuse that command's accelerator.
 
 ## `subtle` integration sketch
 
@@ -102,6 +120,8 @@ it directly.
 
 ```ts
 export class CommandBinding extends GenericCommandBinding<UIFocus> {}
+export class UICommand<TState = void>
+  extends GenericCommand<UIFocus, TState> {}
 export const KeybindingManager =
   new GenericKeybindingManager<UIFocus, AnyUICommand>({ /* ... */ });
 ```
